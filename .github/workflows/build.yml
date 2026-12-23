@@ -1,0 +1,25 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          unzip -o "$(ls *.zip | head -n 1)" -d src
+          mkdir app && cd app && npm init -y
+          npm i @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0 three@0.160.0
+          mkdir www && cp ../src/index.html node_modules/three/build/three.min.js www/
+          sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/##' www/index.html
+          npx cap init "Neon Korfez" com.neonkorfez.game --web-dir www
+          npx cap add android
+          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeonKorfez-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
